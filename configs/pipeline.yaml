@@ -1,0 +1,55 @@
+﻿paths:
+  raw_data_dir: data/raw
+  processed_data_dir: data/processed
+  rag_dir: data/rag
+  artifacts_dir: artifacts
+
+downloads:
+  overwrite: false
+
+datasets:
+  isot:
+    enabled: true
+    url: https://onlineacademiccommunity.uvic.ca/isot/wp-content/uploads/sites/7295/2023/03/News-_dataset.zip
+    archive_name: isot_news_dataset.zip
+  liar:
+    enabled: true
+    files:
+      train: https://raw.githubusercontent.com/tfs4/liar_dataset/master/train.tsv
+      validation: https://raw.githubusercontent.com/tfs4/liar_dataset/master/valid.tsv
+      test: https://raw.githubusercontent.com/tfs4/liar_dataset/master/test.tsv
+  fakenewsnet:
+    enabled: true
+    crawl_article_text: false
+    max_article_fetch: 0
+    files:
+      politifact_fake: https://raw.githubusercontent.com/KaiDMML/FakeNewsNet/master/dataset/politifact_fake.csv
+      politifact_real: https://raw.githubusercontent.com/KaiDMML/FakeNewsNet/master/dataset/politifact_real.csv
+      gossipcop_fake: https://raw.githubusercontent.com/KaiDMML/FakeNewsNet/master/dataset/gossipcop_fake.csv
+      gossipcop_real: https://raw.githubusercontent.com/KaiDMML/FakeNewsNet/master/dataset/gossipcop_real.csv
+
+preprocessing:
+  random_seed: 42
+  train_ratio: 0.8
+  val_ratio: 0.1
+  test_ratio: 0.1
+  min_text_chars: 50
+  lowercase: false
+  remove_urls: true
+  dedupe_on_combined_text: true
+  liar_half_true_policy: drop
+
+rag:
+  corpus_source: processed_all
+  processed_dataset_path: data/processed/all_datasets/all.parquet
+  min_document_chars: 20
+  chunk_size_words: 160
+  chunk_overlap_words: 30
+
+models:
+  classifier:
+    tokenizer_name: bert-base-uncased
+    max_length: 256
+  retriever:
+    tokenizer_name: sentence-transformers/all-MiniLM-L6-v2
+    max_length: 256
