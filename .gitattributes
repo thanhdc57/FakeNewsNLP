@@ -1,0 +1,6 @@
+artifacts/retriever_index/*.parquet filter=lfs diff=lfs merge=lfs -text
+artifacts/retriever_index/*.pkl filter=lfs diff=lfs merge=lfs -text
+artifacts/retriever_index/*.index filter=lfs diff=lfs merge=lfs -text
+data/processed/combined_binary/*.parquet filter=lfs diff=lfs merge=lfs -text
+data/processed/all_datasets/*.parquet filter=lfs diff=lfs merge=lfs -text
+data/rag/*.jsonl filter=lfs diff=lfs merge=lfs -text

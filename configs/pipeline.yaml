@@ -46,10 +46,25 @@ rag:
   chunk_size_words: 160
   chunk_overlap_words: 30
 
+retrieval:
+  index_dir: artifacts/retriever_index
+  default_backend: hybrid
+  candidate_pool_multiplier: 5
+  max_chunks:
+  embedding_batch_size: 64
+  normalize_embeddings: true
+  faiss_metric: inner_product
+  bm25_k1: 1.5
+  bm25_b: 0.75
+  api:
+    host: 0.0.0.0
+    port: 8000
+
 models:
   classifier:
     tokenizer_name: bert-base-uncased
     max_length: 256
   retriever:
+    embedding_model_name: sentence-transformers/all-MiniLM-L6-v2
     tokenizer_name: sentence-transformers/all-MiniLM-L6-v2
     max_length: 256

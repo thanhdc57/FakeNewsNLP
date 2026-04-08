@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pandas as pd
 
-from .text_processing import clean_text, join_title_and_text
-from .utils import chunk_words, ensure_dir, stable_hash, write_jsonl
+from ..common.text import clean_text, join_title_and_text
+from ..common.utils import chunk_words, ensure_dir, stable_hash, write_jsonl
 
 
 def _optional_clean(value: object) -> str:

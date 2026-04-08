@@ -1,82 +1,103 @@
 ﻿# FakeNewsNLP
 
-Pipeline `Data & Preprocessing` cho project phat hien fake news tieng Anh, gom:
+Pipeline cho project fake news detection tieng Anh, hien gom 3 phan chinh:
 
+- Data ingestion + preprocessing
+- Tao corpus cho RAG
+- Retriever service (BM25 + FAISS + hybrid) de lay top-k documents
+
+## 1. Thanh phan da co
+
+### Data & preprocessing
 - Tai va tong hop du lieu `ISOT`, `LIAR`, `FakeNewsNet`
-- Lam sach, chuan hoa text, bo trung lap, va chia `train/val/test`
-- Tao corpus cho `RAG`
-- Tokenization cho:
-  - `BERT classifier`
-  - `Retriever`
+- Lam sach text, bo trung lap, chia `train/val/test`
+- Tao file tong hop: `data/processed/all_datasets/all.parquet`
 
-## Muc tieu hien tai
+### RAG corpus
+- Tao document va chunk tu toan bo du lieu da tong hop
+- Dau ra:
+  - `data/rag/documents.jsonl`
+  - `data/rag/chunks.jsonl`
 
-Ban demo hien tai duoc thiet ke theo huong:
+### Retriever (RAG phan 1)
+- BM25 lexical retrieval
+- FAISS dense retrieval
+- Hybrid retrieval bang ket hop BM25 + FAISS
+- Embedding model: `sentence-transformers/all-MiniLM-L6-v2`
+- Dau vao: `query`
+- Dau ra: `top-k documents` kem `best_chunk_text`
 
-- `Classifier dataset`: hoc tren cac tap da xu ly
-- `RAG corpus`: lay truc tiep tu `toan bo data da tong hop`
-
-Dieu nay giup retriever tim tren dung domain du lieu cua project, phu hop de demo.
-
-## Dataset su dung
-
-### 1. ISOT Fake News Dataset
-- Tin that: Reuters
-- Tin gia: cac website khong dang tin cay
-- Cac cot chinh: `title`, `text`, `subject`, `date`
-- Vai tro: dataset article-level binary classification chinh
-
-### 2. LIAR Dataset
-- Khoang `12.8k` cau phat bieu da fact-check
-- Nhan goc: `true`, `mostly-true`, `half-true`, `barely-true`, `false`, `pants-fire`
-- Vai tro: bo du lieu claim-level, bo sung cho bai toan kiem chung phat bieu ngan
-
-### 3. FakeNewsNet
-- Du lieu tu `PolitiFact` va `GossipCop`
-- Ban pipeline hien tai dung file CSV toi gian tu repo chinh thuc
-- Thuong co: `id`, `news_url`, `title`, `tweet_ids`
-- Vai tro: bo du lieu bo sung cho article-level detection va demo retrieval
-
-## Kien truc thu muc
+## 2. Cau truc project
 
 ```text
 FakeNewsNLP/
 |- configs/
 |  \- pipeline.yaml
+|- data/
+|  |- processed/
+|  \- rag/
+|- artifacts/
+|  |- tokenized/
+|  \- retriever_index/
 |- src/
 |  \- fakenews_nlp/
-|     |- cli.py
-|     |- datasets_pipeline.py
-|     |- rag_pipeline.py
-|     |- text_processing.py
-|     |- tokenization.py
-|     \- utils.py
+|     |- api/
+|     |  |- __init__.py
+|     |  \- app.py
+|     |- common/
+|     |  |- __init__.py
+|     |  |- text.py
+|     |  \- utils.py
+|     |- data/
+|     |  |- __init__.py
+|     |  |- datasets.py
+|     |  |- rag.py
+|     |  \- tokenization.py
+|     |- retrieval/
+|     |  |- __init__.py
+|     |  \- store.py
+|     |- __init__.py
+|     \- cli.py
+|- Dockerfile
+|- docker-compose.yml
 |- requirements.txt
 \- README.md
 ```
 
-Sau khi chay pipeline, du lieu va artifacts se duoc tao nhu sau:
+Y nghia cach chia folder:
+- `common/`: ham dung chung, text cleaning, utils
+- `data/`: xu ly dataset, build RAG corpus, tokenization
+- `retrieval/`: build index va truy van BM25/FAISS/hybrid
+- `api/`: FastAPI service de deploy local hoac Docker
 
-```text
-data/
-|- raw/
-|- processed/
-|  |- isot/
-|  |- liar/
-|  |- fakenewsnet/
-|  |- combined_binary/
-|  \- all_datasets/
-\- rag/
-   |- documents.jsonl
-   \- chunks.jsonl
+## 3. Relative paths duoc commit trong repo
 
-artifacts/
-\- tokenized/
-   |- classifier/
-   \- retriever/
-```
+De repo khong qua nang nhung van du demo, nhom chi commit cac duong dan relative path can thiet sau:
 
-## Cai dat
+### Processed data cho classifier
+- `data/processed/combined_binary/train.parquet`
+- `data/processed/combined_binary/val.parquet`
+- `data/processed/combined_binary/test.parquet`
+
+### Processed data de build RAG
+- `data/processed/all_datasets/all.parquet`
+
+### RAG corpus
+- `data/rag/documents.jsonl`
+- `data/rag/chunks.jsonl`
+
+### Vector database / retriever assets
+- `artifacts/retriever_index/metadata.parquet`
+- `artifacts/retriever_index/bm25.pkl`
+- `artifacts/retriever_index/faiss.index`
+- `artifacts/retriever_index/manifest.json`
+
+### Khong commit
+- `data/raw/`
+- `artifacts/tokenized/`
+- cac file tam va cache
+
+## 4. Cai dat
 
 ```powershell
 python -m venv .venv
@@ -84,94 +105,169 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-## Cach chay
+## 5. Chay pipeline du lieu
 
-### 1. Prepare data
+### 5.1 Prepare data
 
 ```powershell
 $env:PYTHONPATH = "src"
 python -m fakenews_nlp.cli prepare-data --config configs/pipeline.yaml
 ```
 
-Buoc nay se:
-- tai dataset
-- lam sach text
-- tao `all.parquet`
-- tao `train/val/test` cho binary article dataset
-- giu official split cho `LIAR`
-
-### 2. Build RAG corpus
+### 5.2 Build RAG corpus
 
 ```powershell
 $env:PYTHONPATH = "src"
 python -m fakenews_nlp.cli build-rag --config configs/pipeline.yaml
 ```
 
-Mac dinh, RAG corpus duoc tao tu:
-- `data/processed/all_datasets/all.parquet`
-
-Co nghia la:
-- moi dong du lieu sau khi tong hop se tro thanh 1 document retrieval
-- `ISOT` va `FakeNewsNet`: dung `title + text`
-- `LIAR`: dung `claim + speaker + subject + context`
-
-### 3. Tokenization
+### 5.3 Tokenization
 
 ```powershell
 $env:PYTHONPATH = "src"
 python -m fakenews_nlp.cli tokenize --config configs/pipeline.yaml
 ```
 
-### 4. Chay toan bo pipeline
+## 6. Build retriever index
+
+Retriever su dung `data/rag/chunks.jsonl` lam corpus de build 2 loai index:
+
+- `BM25`: lexical search
+- `FAISS`: dense vector search bang Sentence-BERT
+
+### 6.1 Build day du BM25 + FAISS
 
 ```powershell
 $env:PYTHONPATH = "src"
-python -m fakenews_nlp.cli run-all --config configs/pipeline.yaml
+python -m fakenews_nlp.cli build-retriever --config configs/pipeline.yaml --backend all
 ```
 
-## Dau ra chinh
+Dau ra duoc luu tai:
+- `artifacts/retriever_index/metadata.parquet`
+- `artifacts/retriever_index/bm25.pkl`
+- `artifacts/retriever_index/faiss.index`
+- `artifacts/retriever_index/manifest.json`
 
-### Processed data
-- `data/processed/combined_binary/train.parquet`
-- `data/processed/combined_binary/val.parquet`
-- `data/processed/combined_binary/test.parquet`
-- `data/processed/liar/train.parquet`
-- `data/processed/liar/validation.parquet`
-- `data/processed/liar/test.parquet`
-- `data/processed/all_datasets/all.parquet`
+### 6.2 Build nhanh de smoke test
 
-### RAG data
-- `data/rag/documents.jsonl`
-- `data/rag/chunks.jsonl`
+```powershell
+$env:PYTHONPATH = "src"
+python -m fakenews_nlp.cli build-retriever --config configs/pipeline.yaml --backend all --max-chunks 2000
+```
 
-### Tokenized artifacts
-- `artifacts/tokenized/classifier/train.parquet`
-- `artifacts/tokenized/classifier/val.parquet`
-- `artifacts/tokenized/classifier/test.parquet`
-- `artifacts/tokenized/retriever/corpus.parquet`
-- `artifacts/tokenized/retriever/queries.parquet`
+Lenh nay rat huu ich khi ban muon demo nhanh hoac test code truoc khi build full index.
 
-## Ghi chu quan trong
+## 7. Query retriever tu CLI
 
-- `LIAR` duoc giu nhan goc 6 lop.
-- Khi map sang binary, `half-true` mac dinh de `drop` de giam noise.
-- `FakeNewsNet` ban toi gian co the khong co full article body; pipeline hien tai van hoat dong duoc voi `title`.
-- RAG hien tai la `demo-oriented RAG`, nghia la retrieval tim tren chinh tong data da xu ly. Cach nay hop ly de demo, nhung khong phai setup danh gia hoc thuat nghiem ngat vi co kha nang overlap voi tap test.
+### BM25
 
-## Nguon du lieu
+```powershell
+$env:PYTHONPATH = "src"
+python -m fakenews_nlp.cli query-retriever --config configs/pipeline.yaml --query "climate change is a hoax" --backend bm25 --top-k 3
+```
+
+### FAISS
+
+```powershell
+$env:PYTHONPATH = "src"
+python -m fakenews_nlp.cli query-retriever --config configs/pipeline.yaml --query "climate change is a hoax" --backend faiss --top-k 3
+```
+
+### Hybrid
+
+```powershell
+$env:PYTHONPATH = "src"
+python -m fakenews_nlp.cli query-retriever --config configs/pipeline.yaml --query "climate change is a hoax" --backend hybrid --top-k 3
+```
+
+Ket qua tra ve gom:
+- `doc_id`
+- `title`
+- `source_name`
+- `score`
+- `best_chunk_text`
+- `label_text`
+- `url`
+
+## 8. Chay API local
+
+```powershell
+$env:PYTHONPATH = "src"
+uvicorn fakenews_nlp.api.app:app --host 0.0.0.0 --port 8000
+```
+
+### Endpoint
+- `GET /health`
+- `GET /backends`
+- `POST /retrieve`
+
+### Vi du request
+
+```bash
+curl -X POST http://localhost:8000/retrieve \
+  -H "Content-Type: application/json" \
+  -d '{
+    "query": "climate change is a hoax",
+    "top_k": 3,
+    "backend": "hybrid"
+  }'
+```
+
+## 9. Deploy bang Docker
+
+### 9.1 Chay retriever API bang Docker Compose
+
+```powershell
+docker compose up --build retriever-api
+```
+
+Compose da duoc cau hinh de:
+- mount toan bo project vao container
+- dung `configs/pipeline.yaml`
+- tu build retriever index neu chua ton tai
+- expose API tai `http://localhost:8000`
+
+### 9.2 Test nhanh sau khi container len
+
+```bash
+curl http://localhost:8000/health
+```
+
+```bash
+curl -X POST http://localhost:8000/retrieve \
+  -H "Content-Type: application/json" \
+  -d '{
+    "query": "Donald Trump climate policy",
+    "top_k": 5,
+    "backend": "faiss"
+  }'
+```
+
+## 10. Cau hinh retriever
+
+File: `configs/pipeline.yaml`
+
+Cac tham so quan trong:
+- `retrieval.index_dir`: noi luu index
+- `retrieval.default_backend`: `bm25`, `faiss`, hoac `hybrid`
+- `retrieval.candidate_pool_multiplier`: so candidate chunks lay truoc khi gom thanh top-k docs
+- `retrieval.embedding_batch_size`: batch size khi encode embedding
+- `retrieval.max_chunks`: gioi han so chunk khi build index
+- `retrieval.normalize_embeddings`: co normalize vector hay khong
+- `retrieval.faiss_metric`: `inner_product` hoac `l2`
+- `models.retriever.embedding_model_name`: Sentence-BERT model
+
+## 11. Ghi chu quan trong
+
+- Repo da duoc thiet ke de track mot phan data bang `git-lfs` vi cac file index va parquet lon hon gioi han thong thuong cua GitHub.
+- Full FAISS build tren toan bo corpus co the mat kha nhieu thoi gian tren CPU.
+- Neu ban can demo nhanh, nen dung `--max-chunks 2000` hoac tang dan len `10000`, `20000`.
+- `FAISS` phu hop cho semantic retrieval.
+- `BM25` phu hop cho exact keyword matching.
+- `Hybrid` la lua chon mac dinh de demo vi ket hop duoc uu diem cua ca hai.
+
+## 12. Nguon du lieu
 
 - ISOT: [UVic ISOT Fake News Dataset](https://onlineacademiccommunity.uvic.ca/isot/2022/11/27/fake-news-detection-datasets/)
 - FakeNewsNet: [KaiDMML/FakeNewsNet](https://github.com/KaiDMML/FakeNewsNet)
 - LIAR mirror: [tfs4/liar_dataset](https://github.com/tfs4/liar_dataset)
-
-## Lenh huu ich
-
-```powershell
-# Chay lai toan bo pipeline
-$env:PYTHONPATH = "src"
-python -m fakenews_nlp.cli run-all --config configs/pipeline.yaml
-
-# Chi build lai RAG
-$env:PYTHONPATH = "src"
-python -m fakenews_nlp.cli build-rag --config configs/pipeline.yaml
-```

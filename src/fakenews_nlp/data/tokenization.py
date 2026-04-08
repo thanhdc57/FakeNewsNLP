@@ -5,8 +5,8 @@ from pathlib import Path
 import pandas as pd
 from transformers import AutoTokenizer
 
-from .text_processing import build_query_text, join_title_and_text
-from .utils import ensure_dir, read_jsonl
+from ..common.text import build_query_text, join_title_and_text
+from ..common.utils import ensure_dir, read_jsonl
 
 
 def _tokenize_texts(

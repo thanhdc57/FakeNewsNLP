@@ -7,8 +7,8 @@ import requests
 from bs4 import BeautifulSoup
 from sklearn.model_selection import train_test_split
 
-from .text_processing import clean_text, join_title_and_text, liar_to_binary
-from .utils import USER_AGENT, download_file, ensure_dir, extract_zip, stable_hash
+from ..common.text import clean_text, join_title_and_text, liar_to_binary
+from ..common.utils import USER_AGENT, download_file, ensure_dir, extract_zip, stable_hash
 
 
 LIAR_COLUMNS = [
@@ -238,7 +238,7 @@ def _prepare_fakenewsnet_dataset(config: dict, raw_root: Path, processed_root: P
                     continue
                 article_text = _extract_article_text(
                     url,
-                    timeout_seconds=config["rag"]["timeout_seconds"],
+                    timeout_seconds=config["rag"].get("timeout_seconds", 25),
                 )
                 texts.append(article_text)
                 if article_text:

@@ -1,0 +1,20 @@
+﻿services:
+  retriever-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: fakenews-retriever-api
+    environment:
+      FAKENEWS_CONFIG: configs/pipeline.yaml
+      FAKENEWS_AUTO_BUILD_INDEX: "true"
+      FAKENEWS_PRELOAD_RETRIEVER: "true"
+      PYTHONPATH: /app/src
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/app
+      - huggingface-cache:/root/.cache/huggingface
+    command: uvicorn fakenews_nlp.api.app:app --host 0.0.0.0 --port 8000
+
+volumes:
+  huggingface-cache:
