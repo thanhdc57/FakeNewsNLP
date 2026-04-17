@@ -14,7 +14,7 @@ from sentence_transformers import SentenceTransformer
 from tqdm import tqdm
 
 from ..common.text import clean_text
-from ..common.utils import ensure_dir
+from ..common.utils import ensure_dir, require_real_file
 
 try:
     import faiss  # type: ignore
@@ -215,11 +215,11 @@ class RetrieverStore:
     def __init__(self, config: dict) -> None:
         self.config = config
         self.paths = _get_retriever_paths(config)
-        if not self.paths.metadata_path.exists():
-            raise FileNotFoundError(
-                f"Retriever metadata not found at {self.paths.metadata_path}. Run build-retriever first."
-            )
-        self.metadata = pd.read_parquet(self.paths.metadata_path).replace({np.nan: ""})
+        metadata_path = require_real_file(
+            self.paths.metadata_path,
+            "Retriever metadata",
+        )
+        self.metadata = pd.read_parquet(metadata_path).replace({np.nan: ""})
         self._bm25: BM25Okapi | None = None
         self._faiss_index = None
         self._embedding_model: SentenceTransformer | None = None
@@ -230,11 +230,11 @@ class RetrieverStore:
 
     def _load_bm25(self) -> BM25Okapi:
         if self._bm25 is None:
-            if not self.paths.bm25_path.exists():
-                raise FileNotFoundError(
-                    f"BM25 index not found at {self.paths.bm25_path}. Run build-retriever --backend bm25 or all."
-                )
-            with self.paths.bm25_path.open("rb") as handle:
+            bm25_path = require_real_file(
+                self.paths.bm25_path,
+                "BM25 index",
+            )
+            with bm25_path.open("rb") as handle:
                 self._bm25 = pickle.load(handle)
         return self._bm25
 
@@ -244,11 +244,11 @@ class RetrieverStore:
                 raise ImportError(
                     "faiss-cpu is not installed. Install requirements or use Docker to query the FAISS backend."
                 )
-            if not self.paths.faiss_path.exists():
-                raise FileNotFoundError(
-                    f"FAISS index not found at {self.paths.faiss_path}. Run build-retriever --backend faiss or all."
-                )
-            self._faiss_index = faiss.read_index(str(self.paths.faiss_path))
+            faiss_path = require_real_file(
+                self.paths.faiss_path,
+                "FAISS index",
+            )
+            self._faiss_index = faiss.read_index(str(faiss_path))
         return self._faiss_index
 
     def _load_embedding_model(self) -> SentenceTransformer:

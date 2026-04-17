@@ -11,17 +11,36 @@ from .retrieval.store import RetrieverStore, build_retriever_indices
 
 
 def _build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="FakeNewsNLP data pipeline")
-    parser.add_argument("--config", default="configs/pipeline.yaml", help="Path to YAML config")
+    common_parser = argparse.ArgumentParser(add_help=False)
+    common_parser.add_argument("--config", default="configs/pipeline.yaml", help="Path to YAML config")
+
+    parser = argparse.ArgumentParser(description="FakeNewsNLP data pipeline", parents=[common_parser])
     subparsers = parser.add_subparsers(dest="command", required=True)
 
-    subparsers.add_parser("prepare-data", help="Download datasets and create processed train/val/test splits")
-    subparsers.add_parser("build-rag", help="Build RAG documents and chunks from the processed dataset")
-    subparsers.add_parser("tokenize", help="Tokenize classifier and retriever inputs")
-    subparsers.add_parser("run-all", help="Run prepare-data, build-rag, and tokenize in order")
+    subparsers.add_parser(
+        "prepare-data",
+        parents=[common_parser],
+        help="Download datasets and create processed train/val/test splits",
+    )
+    subparsers.add_parser(
+        "build-rag",
+        parents=[common_parser],
+        help="Build RAG documents and chunks from the processed dataset",
+    )
+    subparsers.add_parser(
+        "tokenize",
+        parents=[common_parser],
+        help="Tokenize classifier and retriever inputs",
+    )
+    subparsers.add_parser(
+        "run-all",
+        parents=[common_parser],
+        help="Run prepare-data, build-rag, and tokenize in order",
+    )
 
     build_retriever_parser = subparsers.add_parser(
         "build-retriever",
+        parents=[common_parser],
         help="Build BM25 and FAISS retriever indices from data/rag/chunks.jsonl",
     )
     build_retriever_parser.add_argument(
@@ -39,6 +58,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
     query_retriever_parser = subparsers.add_parser(
         "query-retriever",
+        parents=[common_parser],
         help="Query the retriever and return top-k documents",
     )
     query_retriever_parser.add_argument("--query", required=True, help="User query or claim")

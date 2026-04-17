@@ -19,10 +19,11 @@ data/processed/combined_binary/*
 data/processed/all_datasets/*
 !data/processed/all_datasets/all.parquet
 
+data/*
 data/rag/*
 !data/rag/*.jsonl
 
-artifacts/*
+# artifacts/*
 !artifacts/retriever_index/
 
 artifacts/retriever_index/*

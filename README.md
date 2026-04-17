@@ -266,8 +266,46 @@ Cac tham so quan trong:
 - `BM25` phu hop cho exact keyword matching.
 - `Hybrid` la lua chon mac dinh de demo vi ket hop duoc uu diem cua ca hai.
 
-## 12. Nguon du lieu
+## 12. Claim + Evidence pipeline
+
+Repo hien ho tro them mot flow claim verification:
+
+1. Retrieve evidence article chunks cho claim
+2. Build `(claim, evidence)` weakly supervised pairs tu LIAR claims
+3. Train cross-encoder classifier tren pair data
+4. Predict `fake/real` tu claim kem evidence, khong predict tu claim alone
+
+Lenh chinh:
+
+```bash
+PYTHONPATH=src .venv/bin/python -m fakenews_nlp.cli build-retriever --config configs/pipeline.yaml --backend all
+
+PYTHONPATH=src python -m fakenews_nlp.cli build-retriever --config configs/pipeline.yaml --backend all
+PYTHONPATH=src python -m modeling.cli build-claim-pairs
+PYTHONPATH=src python -m modeling.cli train-cross-encoder
+
+```
+
+Chi tiet them nam trong `modeling/README.md`.
+
+## 13. Nguon du lieu
 
 - ISOT: [UVic ISOT Fake News Dataset](https://onlineacademiccommunity.uvic.ca/isot/2022/11/27/fake-news-detection-datasets/)
 - FakeNewsNet: [KaiDMML/FakeNewsNet](https://github.com/KaiDMML/FakeNewsNet)
 - LIAR mirror: [tfs4/liar_dataset](https://github.com/tfs4/liar_dataset)
+
+
+```shell
+uv venv
+uv pip install -r requirements.txt
+source .venv/bin/activate
+
+PYTHONPATH=src uv run --with-requirements requirements.txt python -m fakenews_nlp.cli run-all --config configs/pipeline.yaml
+PYTHONPATH=src uv run --with-requirements requirements.txt python -m fakenews_nlp.cli build-retriever --config configs/pipeline.yaml --backend all
+
+PYTHONPATH=src python -m modeling.cli train-baseline
+PYTHONPATH=src python -m modeling.cli build-claim-pairs
+PYTHONPATH=src python -m modeling.cli train-cross-encoder
+PYTHONPATH=src python -m modeling.cli predict-cross-encoder --claim "This is what President Obama said the jobless rate would be if we passed the stimulus: 5.6 percent." --backend hybrid
+```
+use data in artifacts/modeling/pairs/liar_claim_evidence to predict

@@ -1,0 +1,43 @@
+data:
+  train_path: data/processed/combined_binary/train.parquet
+  val_path: data/processed/combined_binary/val.parquet
+  test_path: data/processed/combined_binary/test.parquet
+  liar_train_path: data/processed/liar/train_binary.parquet
+  liar_val_path: data/processed/liar/validation_binary.parquet
+  liar_test_path: data/processed/liar/test_binary.parquet
+  pair_train_path: artifacts/modeling/pairs/liar_claim_evidence/train.parquet
+  pair_val_path: artifacts/modeling/pairs/liar_claim_evidence/val.parquet
+  pair_test_path: artifacts/modeling/pairs/liar_claim_evidence/test.parquet
+
+evidence:
+  pipeline_config_path: configs/pipeline.yaml
+  retrieval_backend: hybrid
+  retrieval_top_k: 8
+  max_evidence_per_claim: 3
+  min_evidence_chars: 200
+  allow_title_only_evidence: false
+  allowed_source_types:
+    - article_binary
+
+training:
+  seed: 42
+  device: cpu
+  learning_rate: 2.0e-5
+  weight_decay: 0.01
+  epochs: 2
+  train_batch_size: 4
+  eval_batch_size: 8
+  max_grad_norm: 1.0
+  warmup_ratio: 0.1
+  num_workers: 0
+  monitor_metric: macro_f1
+
+baseline:
+  model_name: bert-base-uncased
+  max_length: 256
+  output_dir: artifacts/modeling/runs/baseline_bert
+
+cross_encoder:
+  model_name: bert-base-uncased
+  max_length: 256
+  output_dir: artifacts/modeling/runs/claim_evidence_cross_encoder

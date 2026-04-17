@@ -29,11 +29,32 @@ def load_config(config_path: str | Path) -> dict:
         return yaml.safe_load(handle)
 
 
+def is_git_lfs_pointer(path: str | Path) -> bool:
+    file_path = Path(path)
+    if not file_path.exists() or file_path.stat().st_size == 0:
+        return False
+    with file_path.open("r", encoding="utf-8", errors="ignore") as handle:
+        first_line = handle.readline().strip()
+    return first_line == "version https://git-lfs.github.com/spec/v1"
+
+
+def require_real_file(path: str | Path, description: str) -> Path:
+    file_path = Path(path)
+    if not file_path.exists():
+        raise FileNotFoundError(f"{description} not found at {file_path}")
+    if is_git_lfs_pointer(file_path):
+        raise FileNotFoundError(
+            f"{description} at {file_path} is a Git LFS pointer, not the real artifact. "
+            "Pull LFS files or rebuild the artifact before running this command."
+        )
+    return file_path
+
+
 def download_file(
     url: str,
     destination: str | Path,
     overwrite: bool = False,
-    timeout: int = 30,
+    timeout: int = 300,
 ) -> Path:
     destination_path = Path(destination)
     ensure_dir(destination_path.parent)
